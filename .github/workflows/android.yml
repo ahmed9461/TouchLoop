@@ -24,3 +24,15 @@ jobs:
           java -cp build/timing io.github.ahmed9461.touchloop.TimingCheck
       - name: Build and lint
         run: ./gradlew --no-daemon assembleDebug assembleRelease lintDebug
+      - name: Upload release APK for signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: TouchLoop-1.1.4-release-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+      - name: Upload debug APK for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: TouchLoop-1.1.4-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
