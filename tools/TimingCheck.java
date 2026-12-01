@@ -17,19 +17,25 @@ public final class TimingCheck {
         equal(3_000, Timing.stroke(2_000, 25));
         equal(125, Timing.gap(250, Timing.RECORDED, 200));
         equal(250, Timing.gap(100, 250, 200));
-        equal(1_500, Timing.nextCycle(1_000, 1, 1_250, Timing.MIN_PERIOD));
-        equal(601_000, Timing.nextCycle(1_000, 1, 1_250, Timing.MAX_PERIOD));
-        equal(1_800, Timing.nextCycle(1_000, 1, 1_800, Timing.MIN_PERIOD));
-        equal(145_000, Timing.nextCycle(1_000, 1, 3_000, 144_000));
-        equal(289_000, Timing.nextCycle(1_000, 2, 147_375, 144_000));
-        equal(435_000, Timing.nextCycle(1_000, 3, 435_000, 144_000));
-        equal(577_000, Timing.nextCycle(1_000, 4, 437_000, 144_000));
-        long origin = 1_000;
+        equal(1_500, Timing.nextCycle(1_000, 1_250, Timing.MIN_PERIOD));
+        equal(601_000, Timing.nextCycle(1_000, 1_250, Timing.MAX_PERIOD));
+        equal(1_800, Timing.nextCycle(1_000, 1_800, Timing.MIN_PERIOD));
+
+        // Two seconds of gestures are included in the 145-second period.
+        long period = 145_000;
+        equal(146_000, Timing.nextCycle(1_000, 3_000, period));
+        // Android starts the next cycle 1.2 seconds late: no early catch-up.
+        equal(292_200, Timing.nextCycle(147_200, 149_200, period));
+        long actualStart = 1_000;
         for (int cycle = 1; cycle <= 25; cycle++) {
-            long previousStarted = origin + (cycle - 1) * 144_000L + cycle % 5 * 100;
-            equal(origin + cycle * 144_000L,
-                    Timing.nextCycle(origin, cycle, previousStarted + 2_000, 144_000));
+            long finished = actualStart + 2_000;
+            long scheduled = Timing.nextCycle(actualStart, finished, period);
+            equal(actualStart + period, scheduled);
+            actualStart = scheduled + (cycle % 5) * 500;
         }
+        // An overlong sequence must not overlap the next cycle.
+        equal(151_000, Timing.nextCycle(1_000, 151_000, period));
+        equal(296_500, Timing.nextCycle(151_500, 153_500, period));
         equal(144_832, Timing.twoCyclesDuration(1_832, 143_000));
         equal(4_000, Timing.twoCyclesDuration(2_000, 500));
         if (!Timing.fits(1_000, 100, 1_100) || Timing.fits(1_000, 101, 1_100)
